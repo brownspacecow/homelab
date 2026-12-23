@@ -15,6 +15,7 @@ spec:
     metadata:
       labels: {app: dufs}
     spec:
+      enableServiceLinks: false
       affinity:
         podAntiAffinity: # one pod per node
           requiredDuringSchedulingIgnoredDuringExecution:
