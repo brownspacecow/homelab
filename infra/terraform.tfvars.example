@@ -1,0 +1,7 @@
+proxmox_endpoint  = "https://192.168.1.10:8006/"
+proxmox_api_token = "root@pam!tofu=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+proxmox_node      = "pve"
+gateway           = "192.168.1.1"
+dns_servers       = ["192.168.1.1"]
+node_ips          = ["192.168.1.51/24", "192.168.1.52/24", "192.168.1.53/24"]
+ssh_public_key    = "ssh-ed25519 AAAA... you@host"

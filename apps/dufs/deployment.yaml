@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dufs
+  namespace: dufs
+spec:
+  replicas: 3
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels: {app: dufs}
+  template:
+    metadata:
+      labels: {app: dufs}
+    spec:
+      affinity:
+        podAntiAffinity: # one pod per node
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels: {app: dufs}
+      securityContext:
+        runAsUser: 1000 # must be able to write to the NAS export
+        runAsGroup: 1000
+      containers:
+        - name: dufs
+          image: sigoden/dufs:v0.48.0
+          args: [/data, --allow-upload, --allow-delete, --allow-search, --allow-archive]
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - secretRef: {name: dufs}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+          readinessProbe:
+            httpGet: {path: /__dufs__/health, port: 5000}
+          livenessProbe:
+            httpGet: {path: /__dufs__/health, port: 5000}
+            initialDelaySeconds: 10
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 512Mi}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: dufs-nas}

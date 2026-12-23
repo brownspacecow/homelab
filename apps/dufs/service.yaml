@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: dufs
+  namespace: dufs
+spec:
+  type: LoadBalancer # k3s ServiceLB: port 5000 on every node
+  selector: {app: dufs}
+  ports:
+    - port: 5000
+      targetPort: 5000
