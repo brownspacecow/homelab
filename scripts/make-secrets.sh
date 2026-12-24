@@ -25,7 +25,7 @@ metadata:
   name: dufs
   namespace: dufs
 stringData:
-  DUFS_AUTH: 'admin:${hash}@/:rw'
+  DUFS_AUTH: 'admin:${hash}@/:rw|@/public:ro'
   DUFS_TOKENGEN_SECRET: '${token}'
 YAML
 

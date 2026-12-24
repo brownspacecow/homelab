@@ -34,3 +34,7 @@ The dufs origin uses plain HTTP. Keep port 5000 on the LAN and use the
 Cloudflare Tunnel or another trusted TLS proxy for external access. Back up
 Terraform state, the age private key, and NAS data securely; never commit the
 local state, kubeconfig, variables file, or age private key.
+
+The dufs `/public` directory is readable without authentication through the
+public hostname. Anyone who can reach that hostname can download its contents;
+do not store sensitive files there.

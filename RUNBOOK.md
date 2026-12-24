@@ -14,6 +14,8 @@ network settings may differ.
   by default. Allow additional RAM and disk for Proxmox itself.
 - The dufs deployment has three replicas and requires one pod per node.
   Persistent files live on a TrueNAS NFSv4.1 export.
+- The dufs admin account has authenticated read-write access. Anonymous users
+  can read only the `/public` directory.
 - Flux deploys Prometheus, Loki, Grafana, and Grafana Alloy for cluster metrics
   and container logs. Prometheus and Loki use node-local `local-path` volumes.
 - Flux watches the `main` branch and deploys manifests under `apps/`.
@@ -232,6 +234,9 @@ In Cloudflare:
 
 The public hostname and tunnel token must belong to the same Cloudflare
 Tunnel. The token is encrypted in Git; never commit a plaintext token.
+Dufs allows unauthenticated read-only access to `/public`; anything placed
+there can be downloaded by anyone who can reach the public hostname. Keep
+sensitive files outside that directory.
 
 ## 6. Commit the application configuration
 
