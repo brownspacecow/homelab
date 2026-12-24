@@ -1,7 +1,8 @@
 # Homelab deployment runbook
 
 This runbook covers a new deployment from bare-metal Proxmox through the k3s
-cluster, NFS-backed dufs service, Cloudflare Tunnel, and Flux reconciliation.
+cluster, NFS-backed dufs service, Cloudflare Tunnel, monitoring stack, and Flux
+reconciliation.
 It describes this repository's current design; hardware-specific firmware and
 network settings may differ.
 
@@ -13,6 +14,8 @@ network settings may differ.
   by default. Allow additional RAM and disk for Proxmox itself.
 - The dufs deployment has three replicas and requires one pod per node.
   Persistent files live on a TrueNAS NFSv4.1 export.
+- Flux deploys Prometheus, Loki, Grafana, and Grafana Alloy for cluster metrics
+  and container logs. Prometheus and Loki use node-local `local-path` volumes.
 - Flux watches the `main` branch and deploys manifests under `apps/`.
 - cloudflared connects to a remotely managed Cloudflare Tunnel.
 - The three VMs share one physical host. This is resilient to an individual VM
@@ -201,6 +204,7 @@ secrets. Verify that both secrets decrypt without printing their contents:
 
     SOPS_AGE_KEY_FILE=age.agekey sops --decrypt apps/dufs/secret.sops.yaml >/dev/null
     SOPS_AGE_KEY_FILE=age.agekey sops --decrypt apps/cloudflared/secret.sops.yaml >/dev/null
+    SOPS_AGE_KEY_FILE=age.agekey sops --decrypt apps/monitoring/secret.sops.yaml >/dev/null
 
 If a new dufs password is needed, run `./scripts/make-secrets.sh` from the
 repository root and enter the password when prompted. The script creates an
@@ -298,6 +302,8 @@ Expected:
 - Three dufs pods are Ready, one on each node.
 - Two cloudflared pods are Ready.
 - The `dufs` LoadBalancer service is available on port 5000.
+- The Flux `monitoring` Kustomization becomes Ready after the monitoring charts
+  and workloads are reconciled.
 
 Test dufs from the LAN:
 
@@ -311,7 +317,38 @@ For reconciliation errors, inspect pod events and Flux logs:
     kubectl -n dufs describe pod <dufs-pod>
     flux logs --all-namespaces --level=error
 
-## 9. Routine changes and recovery
+## 9. Monitoring
+
+Flux installs kube-prometheus-stack, Loki in single-replica monolithic mode,
+and Grafana Alloy as a DaemonSet. Prometheus collects Kubernetes and node
+metrics; Alloy collects pod logs from its own node and sends them to Loki.
+Grafana has Prometheus and Loki data sources provisioned.
+
+Check the workloads and storage:
+
+    kubectl -n monitoring get pods,pvc,svc -o wide
+    flux get kustomizations -A
+
+Grafana is exposed by the k3s ServiceLB on port 3000. Use a node's LAN address
+from `kubectl get nodes -o wide`, for example `http://192.168.7.101:3000`.
+It is not routed through the Cloudflare Tunnel. The username is `admin`; view
+the generated password locally with:
+
+    SOPS_AGE_KEY_FILE=age.agekey sops --decrypt apps/monitoring/secret.sops.yaml
+
+Keep the decrypted password private. In Grafana, use the Prometheus data
+source for metrics and the Loki data source (for example, select a namespace
+and pod in Explore) for container logs.
+
+Prometheus retains metrics for seven days, with an 8 GiB PVC and a 6 GB
+retention-size limit. Loki retains logs for seven days on a 4 GiB PVC. Grafana
+uses a 1 GiB PVC. These volumes use k3s `local-path`; they are tied to the
+node where each volume is created and are not replicated or backed up. A node
+failure can interrupt monitoring, and loss of that node's disk can lose that
+component's history. Keep an eye on node disk usage, especially if workloads
+produce more logs than expected.
+
+## 10. Routine changes and recovery
 
 - For app changes, commit and push to `main`. To reconcile immediately:
 

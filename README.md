@@ -1,13 +1,19 @@
 # homelab
 
-OpenTofu provisions a 3-node k3s cluster on Proxmox running dufs with NAS-backed files and a Cloudflare Tunnel.
+OpenTofu provisions a 3-node k3s cluster on Proxmox running dufs with NAS-backed files, a Cloudflare Tunnel, and Flux-managed monitoring.
 
 For the full first-time procedure from bare-metal setup through Flux deployment,
 see the [deployment runbook](./RUNBOOK.md).
 
 - `infra/`: Ubuntu 24.04 VMs and k3s (all three are servers with embedded etcd)
-- `apps/`: dufs and cloudflared manifests, deployed by Flux
+- `apps/`: dufs, cloudflared, and monitoring manifests, deployed by Flux
 - `clusters/homelab/`: what Flux syncs
+
+Monitoring uses Prometheus for metrics, Loki for container logs, Grafana for
+dashboards, and Grafana Alloy on each node to collect logs. Prometheus and Loki
+use local `local-path` volumes with seven-day retention; Grafana is available
+on the LAN through the k3s nodes on port 3000. See the [runbook](./RUNBOOK.md)
+for access and storage limitations.
 
 ## Prerequisites
 
